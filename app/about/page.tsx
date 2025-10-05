@@ -1,7 +1,8 @@
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
-import { Heart, Shield, Brain, Users, Globe, Award, Code, Lightbulb, Leaf } from "lucide-react"
+import { Heart, Shield, Brain, Users, Globe, Code, Lightbulb, Leaf } from "lucide-react"
+import { Github, Linkedin, Twitter, Mail } from "lucide-react"
 
 export default function AboutPage() {
   return (
@@ -217,16 +218,63 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section>
-        <h2 className="text-2xl font-bold mb-6">Awards & Recognition</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex flex-col items-center text-center p-4 border rounded-lg">
-              <Award className="h-12 w-12 text-blue-600 mb-3" />
-              <h3 className="font-semibold">Healthcare Innovation Award</h3>
-              <p className="text-sm text-muted-foreground">2024</p>
+      {/* Social Media & Contact Section */}
+      <section className="mb-16">
+        <h2 className="text-2xl font-bold mb-6">Connect With Us</h2>
+        <div className="grid md:grid-cols-2 gap-8">
+          <div>
+            <h3 className="text-xl font-semibold mb-4">Follow Our Journey</h3>
+            <p className="text-lg text-muted-foreground mb-6">
+              Stay updated with the latest developments, health tips, and innovations from MY HEALTH. Connect with our
+              founder and join our growing community of healthcare innovators.
+            </p>
+            <div className="flex flex-wrap gap-4">
+              <Button asChild variant="outline" size="lg" className="flex items-center gap-2">
+                <a href="https://github.com/mugisha-elaston" target="_blank" rel="noopener noreferrer">
+                  <Github className="h-5 w-5" />
+                  GitHub
+                </a>
+              </Button>
+              <Button asChild variant="outline" size="lg" className="flex items-center gap-2">
+                <a href="https://linkedin.com/in/mugisha-elaston-sana" target="_blank" rel="noopener noreferrer">
+                  <Linkedin className="h-5 w-5" />
+                  LinkedIn
+                </a>
+              </Button>
+              <Button asChild variant="outline" size="lg" className="flex items-center gap-2">
+                <a href="https://twitter.com/myhealth_rw" target="_blank" rel="noopener noreferrer">
+                  <Twitter className="h-5 w-5" />
+                  Twitter
+                </a>
+              </Button>
             </div>
-          ))}
+          </div>
+          <div>
+            <h3 className="text-xl font-semibold mb-4">Get In Touch</h3>
+            <p className="text-lg text-muted-foreground mb-6">
+              Interested in collaboration, partnership, or have questions about MY HEALTH? We'd love to hear from you
+              and explore how we can work together.
+            </p>
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <Mail className="h-5 w-5 text-blue-600" />
+                <a href="mailto:contact@myhealth.rw" className="text-blue-600 hover:underline">
+                  contact@myhealth.rw
+                </a>
+              </div>
+              <div className="flex items-center gap-3">
+                <Globe className="h-5 w-5 text-blue-600" />
+                <a href="https://myhealth.rw" className="text-blue-600 hover:underline">
+                  www.myhealth.rw
+                </a>
+              </div>
+            </div>
+            <div className="mt-6">
+              <Button asChild size="lg" className="bg-blue-600 hover:bg-blue-700">
+                <Link href="/contact">Send Message</Link>
+              </Button>
+            </div>
+          </div>
         </div>
       </section>
     </div>

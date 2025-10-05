@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -20,7 +20,8 @@ import {
   ChevronDown,
   MessageSquare,
   Video,
-  ClipboardList,
+  Loader2,
+  Stethoscope,
 } from "lucide-react"
 import {
   DropdownMenu,
@@ -34,124 +35,47 @@ import Link from "next/link"
 
 export default function DoctorsPortalPage() {
   const [searchQuery, setSearchQuery] = useState("")
+  const [isLoading, setIsLoading] = useState(true)
 
-  // Mock data for doctor
-  const doctor = {
-    id: 1,
-    name: "Dr. Sarah Johnson",
-    specialty: "Cardiologist",
-    clinic: "HealthFirst Medical Center",
-    email: "sarah.johnson@healthfirst.com",
-    phone: "(555) 123-4567",
-    patients: 120,
-    appointmentsToday: 8,
-    status: "Available",
-    avatar: "/placeholder.svg?height=128&width=128",
-  }
+  // State for actual data (to be fetched from API)
+  const [doctor, setDoctor] = useState(null)
+  const [patients, setPatients] = useState([])
+  const [appointments, setAppointments] = useState([])
 
-  // Mock data for patients
-  const patients = [
-    {
-      id: 1,
-      name: "Sarah Thompson",
-      age: 42,
-      gender: "Female",
-      condition: "Hypertension",
-      lastVisit: "2025-04-02",
-      nextAppointment: "2025-04-15",
-      status: "Stable",
-      compliance: 85,
-      avatar: "/placeholder.svg?height=40&width=40",
-    },
-    {
-      id: 2,
-      name: "Michael Chen",
-      age: 65,
-      gender: "Male",
-      condition: "Diabetes Type 2",
-      lastVisit: "2025-04-05",
-      nextAppointment: "2025-04-12",
-      status: "Needs Attention",
-      compliance: 62,
-      avatar: "/placeholder.svg?height=40&width=40",
-    },
-    {
-      id: 3,
-      name: "Emily Rodriguez",
-      age: 29,
-      gender: "Female",
-      condition: "Asthma",
-      lastVisit: "2025-03-28",
-      nextAppointment: "2025-04-28",
-      status: "Stable",
-      compliance: 93,
-      avatar: "/placeholder.svg?height=40&width=40",
-    },
-    {
-      id: 4,
-      name: "Robert Kim",
-      age: 58,
-      gender: "Male",
-      condition: "Coronary Artery Disease",
-      lastVisit: "2025-04-01",
-      nextAppointment: "2025-04-08",
-      status: "Critical",
-      compliance: 78,
-      avatar: "/placeholder.svg?height=40&width=40",
-    },
-    {
-      id: 5,
-      name: "Olivia Martinez",
-      age: 34,
-      gender: "Female",
-      condition: "Pregnancy",
-      lastVisit: "2025-04-06",
-      nextAppointment: "2025-04-20",
-      status: "Stable",
-      compliance: 100,
-      avatar: "/placeholder.svg?height=40&width=40",
-    },
-  ]
+  // Simulate API calls
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true)
+      try {
+        // TODO: Replace with actual API calls
+        // const doctorData = await fetch('/api/doctor/profile').then(res => res.json())
+        // const patientsData = await fetch('/api/doctor/patients').then(res => res.json())
+        // const appointmentsData = await fetch('/api/doctor/appointments').then(res => res.json())
 
-  // Mock data for appointments
-  const appointments = [
-    {
-      id: 1,
-      patient: "Sarah Thompson",
-      date: "2025-04-15",
-      time: "10:00 AM",
-      type: "Follow-up",
-      status: "Confirmed",
-      patientAvatar: "/placeholder.svg?height=40&width=40",
-    },
-    {
-      id: 2,
-      patient: "Michael Chen",
-      date: "2025-04-12",
-      time: "2:30 PM",
-      type: "Check-up",
-      status: "Confirmed",
-      patientAvatar: "/placeholder.svg?height=40&width=40",
-    },
-    {
-      id: 3,
-      patient: "Robert Kim",
-      date: "2025-04-08",
-      time: "9:15 AM",
-      type: "Urgent",
-      status: "Confirmed",
-      patientAvatar: "/placeholder.svg?height=40&width=40",
-    },
-    {
-      id: 4,
-      patient: "Olivia Martinez",
-      date: "2025-04-20",
-      time: "11:30 AM",
-      type: "Prenatal",
-      status: "Pending",
-      patientAvatar: "/placeholder.svg?height=40&width=40",
-    },
-  ]
+        // For now, set empty data
+        setDoctor({
+          id: 1,
+          name: "Dr. John Smith",
+          specialty: "General Practice",
+          clinic: "HealthFirst Medical Center",
+          email: "john.smith@healthfirst.com",
+          phone: "(555) 123-4567",
+          patients: 0,
+          appointmentsToday: 0,
+          status: "Available",
+          avatar: "/placeholder.svg?height=128&width=128",
+        })
+        setPatients([])
+        setAppointments([])
+      } catch (error) {
+        console.error("Error fetching data:", error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [])
 
   // Filter patients based on search query
   const filteredPatients = patients.filter(
@@ -159,6 +83,33 @@ export default function DoctorsPortalPage() {
       patient.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       patient.condition.toLowerCase().includes(searchQuery.toLowerCase()),
   )
+
+  if (isLoading) {
+    return (
+      <div className="container py-8">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+            <p className="text-muted-foreground">Loading your doctor portal...</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!doctor) {
+    return (
+      <div className="container py-8">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold mb-4">Welcome to Doctor Portal</h1>
+          <p className="text-muted-foreground mb-6">Please log in to access your doctor dashboard.</p>
+          <Button asChild>
+            <Link href="/login">Log In</Link>
+          </Button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="container py-8">
@@ -210,7 +161,7 @@ export default function DoctorsPortalPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold">{doctor.appointmentsToday}</div>
-            <p className="text-sm text-muted-foreground">2 urgent consultations</p>
+            <p className="text-sm text-muted-foreground">Scheduled for today</p>
           </CardContent>
         </Card>
         <Card>
@@ -221,8 +172,8 @@ export default function DoctorsPortalPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">83%</div>
-            <p className="text-sm text-muted-foreground">Average across all patients</p>
+            <div className="text-3xl font-bold">--</div>
+            <p className="text-sm text-muted-foreground">No data available</p>
           </CardContent>
         </Card>
       </div>
@@ -283,84 +234,94 @@ export default function DoctorsPortalPage() {
             </div>
           </div>
 
-          <div className="border rounded-lg">
-            <div className="grid grid-cols-12 gap-4 p-4 border-b bg-muted/50 font-medium">
-              <div className="col-span-4">Patient</div>
-              <div className="col-span-2">Status</div>
-              <div className="col-span-2">Compliance</div>
-              <div className="col-span-2">Next Appointment</div>
-              <div className="col-span-2">Actions</div>
-            </div>
-            {filteredPatients.map((patient) => (
-              <div key={patient.id} className="grid grid-cols-12 gap-4 p-4 border-b items-center">
-                <div className="col-span-4 flex items-center gap-3">
-                  <Avatar>
-                    <AvatarImage src={patient.avatar || "/placeholder.svg"} alt={patient.name} />
-                    <AvatarFallback>{patient.name.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <div className="font-medium">{patient.name}</div>
-                    <div className="text-sm text-muted-foreground">
-                      {patient.age}, {patient.gender} • {patient.condition}
+          {filteredPatients.length === 0 ? (
+            <Card>
+              <CardContent className="py-12">
+                <div className="text-center">
+                  <Users className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                  <h3 className="text-lg font-medium mb-2">No patients found</h3>
+                  <p className="text-muted-foreground mb-6">
+                    {searchQuery
+                      ? "Try adjusting your search terms"
+                      : "Your patients will appear here once they're assigned to you"}
+                  </p>
+                  {!searchQuery && (
+                    <Button asChild>
+                      <Link href="/register-doctor">
+                        <Stethoscope className="h-4 w-4 mr-2" />
+                        Complete Your Profile
+                      </Link>
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="border rounded-lg">
+              <div className="grid grid-cols-12 gap-4 p-4 border-b bg-muted/50 font-medium">
+                <div className="col-span-4">Patient</div>
+                <div className="col-span-2">Status</div>
+                <div className="col-span-2">Compliance</div>
+                <div className="col-span-2">Next Appointment</div>
+                <div className="col-span-2">Actions</div>
+              </div>
+              {filteredPatients.map((patient) => (
+                <div key={patient.id} className="grid grid-cols-12 gap-4 p-4 border-b items-center">
+                  <div className="col-span-4 flex items-center gap-3">
+                    <Avatar>
+                      <AvatarImage src={patient.avatar || "/placeholder.svg"} alt={patient.name} />
+                      <AvatarFallback>{patient.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <div className="font-medium">{patient.name}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {patient.age}, {patient.gender} • {patient.condition}
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div className="col-span-2">
-                  <Badge
-                    className={
-                      patient.status === "Stable"
-                        ? "bg-green-500"
-                        : patient.status === "Needs Attention"
-                          ? "bg-yellow-500"
-                          : "bg-red-500"
-                    }
-                  >
-                    {patient.status}
-                  </Badge>
-                </div>
-                <div className="col-span-2">
-                  <div className="flex items-center gap-2">
-                    <Progress value={patient.compliance} className="h-2" />
-                    <span className="text-sm">{patient.compliance}%</span>
+                  <div className="col-span-2">
+                    <Badge
+                      className={
+                        patient.status === "Stable"
+                          ? "bg-green-500"
+                          : patient.status === "Needs Attention"
+                            ? "bg-yellow-500"
+                            : "bg-red-500"
+                      }
+                    >
+                      {patient.status}
+                    </Badge>
+                  </div>
+                  <div className="col-span-2">
+                    <div className="flex items-center gap-2">
+                      <Progress value={patient.compliance} className="h-2" />
+                      <span className="text-sm">{patient.compliance}%</span>
+                    </div>
+                  </div>
+                  <div className="col-span-2 text-sm">{new Date(patient.nextAppointment).toLocaleDateString()}</div>
+                  <div className="col-span-2 flex gap-2">
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href={`/doctors-portal/patients/${patient.id}`}>View</Link>
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem>Update Status</DropdownMenuItem>
+                        <DropdownMenuItem>Schedule Appointment</DropdownMenuItem>
+                        <DropdownMenuItem>Send Message</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem>View Medical History</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </div>
-                <div className="col-span-2 text-sm">{new Date(patient.nextAppointment).toLocaleDateString()}</div>
-                <div className="col-span-2 flex gap-2">
-                  <Button variant="outline" size="sm" asChild>
-                    <Link href={`/doctors-portal/patients/${patient.id}`}>View</Link>
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem>Update Status</DropdownMenuItem>
-                      <DropdownMenuItem>Schedule Appointment</DropdownMenuItem>
-                      <DropdownMenuItem>Send Message</DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem>View Medical History</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex justify-between items-center">
-            <div className="text-sm text-muted-foreground">
-              Showing {filteredPatients.length} of {patients.length} patients
+              ))}
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" disabled>
-                Previous
-              </Button>
-              <Button variant="outline" size="sm">
-                Next
-              </Button>
-            </div>
-          </div>
+          )}
         </TabsContent>
 
         <TabsContent value="appointments" className="space-y-4">
@@ -381,69 +342,85 @@ export default function DoctorsPortalPage() {
             </div>
           </div>
 
-          <div className="border rounded-lg">
-            <div className="grid grid-cols-12 gap-4 p-4 border-b bg-muted/50 font-medium">
-              <div className="col-span-3">Patient</div>
-              <div className="col-span-3">Date & Time</div>
-              <div className="col-span-2">Type</div>
-              <div className="col-span-2">Status</div>
-              <div className="col-span-2">Actions</div>
-            </div>
-            {appointments.map((appointment) => (
-              <div key={appointment.id} className="grid grid-cols-12 gap-4 p-4 border-b items-center">
-                <div className="col-span-3 flex items-center gap-3">
-                  <Avatar>
-                    <AvatarImage src={appointment.patientAvatar || "/placeholder.svg"} alt={appointment.patient} />
-                    <AvatarFallback>{appointment.patient.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <div className="font-medium">{appointment.patient}</div>
-                </div>
-                <div className="col-span-3">
-                  <div>{new Date(appointment.date).toLocaleDateString()}</div>
-                  <div className="text-sm text-muted-foreground">{appointment.time}</div>
-                </div>
-                <div className="col-span-2">
-                  <Badge
-                    variant={appointment.type === "Urgent" ? "default" : "outline"}
-                    className={appointment.type === "Urgent" ? "bg-red-500" : ""}
-                  >
-                    {appointment.type}
-                  </Badge>
-                </div>
-                <div className="col-span-2">
-                  <Badge
-                    variant="outline"
-                    className={
-                      appointment.status === "Confirmed"
-                        ? "border-green-500 text-green-500"
-                        : "border-yellow-500 text-yellow-500"
-                    }
-                  >
-                    {appointment.status}
-                  </Badge>
-                </div>
-                <div className="col-span-2 flex gap-2">
-                  <Button variant="outline" size="sm">
-                    <Video className="h-4 w-4 mr-2" />
-                    Join
+          {appointments.length === 0 ? (
+            <Card>
+              <CardContent className="py-12">
+                <div className="text-center">
+                  <Calendar className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                  <h3 className="text-lg font-medium mb-2">No appointments scheduled</h3>
+                  <p className="text-muted-foreground mb-6">Your upcoming appointments will appear here</p>
+                  <Button>
+                    <Calendar className="h-4 w-4 mr-2" />
+                    Schedule Appointment
                   </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem>Reschedule</DropdownMenuItem>
-                      <DropdownMenuItem>Add Notes</DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem className="text-red-600">Cancel</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
                 </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="border rounded-lg">
+              <div className="grid grid-cols-12 gap-4 p-4 border-b bg-muted/50 font-medium">
+                <div className="col-span-3">Patient</div>
+                <div className="col-span-3">Date & Time</div>
+                <div className="col-span-2">Type</div>
+                <div className="col-span-2">Status</div>
+                <div className="col-span-2">Actions</div>
               </div>
-            ))}
-          </div>
+              {appointments.map((appointment) => (
+                <div key={appointment.id} className="grid grid-cols-12 gap-4 p-4 border-b items-center">
+                  <div className="col-span-3 flex items-center gap-3">
+                    <Avatar>
+                      <AvatarImage src={appointment.patientAvatar || "/placeholder.svg"} alt={appointment.patient} />
+                      <AvatarFallback>{appointment.patient.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="font-medium">{appointment.patient}</div>
+                  </div>
+                  <div className="col-span-3">
+                    <div>{new Date(appointment.date).toLocaleDateString()}</div>
+                    <div className="text-sm text-muted-foreground">{appointment.time}</div>
+                  </div>
+                  <div className="col-span-2">
+                    <Badge
+                      variant={appointment.type === "Urgent" ? "default" : "outline"}
+                      className={appointment.type === "Urgent" ? "bg-red-500" : ""}
+                    >
+                      {appointment.type}
+                    </Badge>
+                  </div>
+                  <div className="col-span-2">
+                    <Badge
+                      variant="outline"
+                      className={
+                        appointment.status === "Confirmed"
+                          ? "border-green-500 text-green-500"
+                          : "border-yellow-500 text-yellow-500"
+                      }
+                    >
+                      {appointment.status}
+                    </Badge>
+                  </div>
+                  <div className="col-span-2 flex gap-2">
+                    <Button variant="outline" size="sm">
+                      <Video className="h-4 w-4 mr-2" />
+                      Join
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem>Reschedule</DropdownMenuItem>
+                        <DropdownMenuItem>Add Notes</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-red-600">Cancel</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="records" className="space-y-4">
@@ -460,61 +437,19 @@ export default function DoctorsPortalPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {patients.slice(0, 3).map((patient) => (
-              <Card key={patient.id}>
-                <CardHeader className="pb-2">
-                  <div className="flex justify-between">
-                    <div className="flex items-center gap-3">
-                      <Avatar>
-                        <AvatarImage src={patient.avatar || "/placeholder.svg"} alt={patient.name} />
-                        <AvatarFallback>{patient.name.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      <CardTitle className="text-base">{patient.name}</CardTitle>
-                    </div>
-                    <Badge
-                      className={
-                        patient.status === "Stable"
-                          ? "bg-green-500"
-                          : patient.status === "Needs Attention"
-                            ? "bg-yellow-500"
-                            : "bg-red-500"
-                      }
-                    >
-                      {patient.status}
-                    </Badge>
-                  </div>
-                  <CardDescription>{patient.condition}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Last Visit:</span>
-                      <span>{new Date(patient.lastVisit).toLocaleDateString()}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Next Appointment:</span>
-                      <span>{new Date(patient.nextAppointment).toLocaleDateString()}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Compliance:</span>
-                      <span>{patient.compliance}%</span>
-                    </div>
-                  </div>
-                </CardContent>
-                <CardFooter className="flex justify-between">
-                  <Button variant="outline" size="sm">
-                    <ClipboardList className="h-4 w-4 mr-2" />
-                    View Records
-                  </Button>
-                  <Button className="bg-blue-600 hover:bg-blue-700" size="sm">
-                    <FileText className="h-4 w-4 mr-2" />
-                    Add Note
-                  </Button>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
+          <Card>
+            <CardContent className="py-12">
+              <div className="text-center">
+                <FileText className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                <h3 className="text-lg font-medium mb-2">No medical records found</h3>
+                <p className="text-muted-foreground mb-6">Patient medical records will appear here</p>
+                <Button>
+                  <FileText className="h-4 w-4 mr-2" />
+                  Create New Record
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-4">
@@ -526,7 +461,8 @@ export default function DoctorsPortalPage() {
               </CardHeader>
               <CardContent className="h-[300px] flex items-center justify-center">
                 <div className="text-center text-muted-foreground">
-                  <p>Patient outcomes chart will appear here</p>
+                  <Activity className="h-12 w-12 mx-auto mb-4" />
+                  <p>Analytics will appear here once you have patients</p>
                 </div>
               </CardContent>
             </Card>
@@ -537,29 +473,8 @@ export default function DoctorsPortalPage() {
               </CardHeader>
               <CardContent className="h-[300px] flex items-center justify-center">
                 <div className="text-center text-muted-foreground">
-                  <p>Appointment distribution chart will appear here</p>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Patient Demographics</CardTitle>
-                <CardDescription>Age and gender distribution</CardDescription>
-              </CardHeader>
-              <CardContent className="h-[300px] flex items-center justify-center">
-                <div className="text-center text-muted-foreground">
-                  <p>Demographics chart will appear here</p>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Medication Efficacy</CardTitle>
-                <CardDescription>Treatment response by medication</CardDescription>
-              </CardHeader>
-              <CardContent className="h-[300px] flex items-center justify-center">
-                <div className="text-center text-muted-foreground">
-                  <p>Medication efficacy chart will appear here</p>
+                  <Calendar className="h-12 w-12 mx-auto mb-4" />
+                  <p>Appointment analytics will appear here</p>
                 </div>
               </CardContent>
             </Card>

@@ -1,6 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import Link from "next/link"
+
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -19,23 +21,21 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Pill,
   Search,
   Package,
   ShoppingBag,
   Plus,
-  Edit,
-  Trash,
   Clock,
   AlertCircle,
-  BarChart3,
   Users,
   DollarSign,
   FileText,
+  Loader2,
+  Activity,
 } from "lucide-react"
-import Image from "next/image"
-import { Checkbox } from "@/components/ui/checkbox"
 
 export default function PharmacyPortalPage() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -44,276 +44,125 @@ export default function PharmacyPortalPage() {
   const [isAddMedicationDialogOpen, setIsAddMedicationDialogOpen] = useState(false)
   const [isOrderDetailsDialogOpen, setIsOrderDetailsDialogOpen] = useState(false)
   const [selectedOrder, setSelectedOrder] = useState<any>(null)
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  // Mock data for pharmacy
-  const pharmacy = {
-    id: "pharm-1",
-    name: "HealthPlus Pharmacy",
-    address: "123 Main Street, Anytown, USA",
-    phone: "(555) 123-4567",
-    email: "info@healthpluspharmacy.com",
-    license: "PHR-12345",
-    operatingHours: "Mon-Fri: 8am-8pm, Sat: 9am-5pm, Sun: Closed",
-    logo: "/placeholder.svg?height=100&width=100",
-  }
+  // State for actual data (to be fetched from API)
+  const [pharmacy, setPharmacy] = useState(null)
+  const [inventory, setInventory] = useState([])
+  const [orders, setOrders] = useState([])
+  const [prescriptions, setPrescriptions] = useState([])
 
-  // Mock data for inventory
-  const inventory = [
-    {
-      id: 1,
-      name: "Atorvastatin",
-      brand: "Lipitor",
-      category: "Cholesterol",
-      dosage: "20mg",
-      form: "Tablet",
-      price: 24.99,
-      prescription: true,
-      image: "/placeholder.svg?height=100&width=100",
-      stock: 120,
-      reorderLevel: 30,
-      expiryDate: "2026-05-15",
-      description: "Used to lower cholesterol and to prevent cardiovascular disease.",
-    },
-    {
-      id: 2,
-      name: "Metformin",
-      brand: "Glucophage",
-      category: "Diabetes",
-      dosage: "500mg",
-      form: "Tablet",
-      price: 12.5,
-      prescription: true,
-      image: "/placeholder.svg?height=100&width=100",
-      stock: 85,
-      reorderLevel: 25,
-      expiryDate: "2026-04-20",
-      description: "First-line medication for the treatment of type 2 diabetes.",
-    },
-    {
-      id: 3,
-      name: "Ibuprofen",
-      brand: "Advil",
-      category: "Pain Relief",
-      dosage: "200mg",
-      form: "Tablet",
-      price: 8.99,
-      prescription: false,
-      image: "/placeholder.svg?height=100&width=100",
-      stock: 200,
-      reorderLevel: 50,
-      expiryDate: "2026-08-10",
-      description: "Used for treating pain, fever, and inflammation.",
-    },
-    {
-      id: 4,
-      name: "Amoxicillin",
-      brand: "Amoxil",
-      category: "Antibiotic",
-      dosage: "500mg",
-      form: "Capsule",
-      price: 15.75,
-      prescription: true,
-      image: "/placeholder.svg?height=100&width=100",
-      stock: 15,
-      reorderLevel: 20,
-      expiryDate: "2025-12-05",
-      description: "Used to treat a number of bacterial infections.",
-    },
-    {
-      id: 5,
-      name: "Loratadine",
-      brand: "Claritin",
-      category: "Allergy",
-      dosage: "10mg",
-      form: "Tablet",
-      price: 11.25,
-      prescription: false,
-      image: "/placeholder.svg?height=100&width=100",
-      stock: 75,
-      reorderLevel: 20,
-      expiryDate: "2026-06-30",
-      description: "Used to treat allergies such as hay fever and hives.",
-    },
-  ]
+  // Simulate API calls
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true)
+      try {
+        // TODO: Replace with actual API calls
+        // const pharmacyData = await fetch('/api/pharmacy/profile').then(res => res.json())
+        // const inventoryData = await fetch('/api/pharmacy/inventory').then(res => res.json())
+        // const ordersData = await fetch('/api/pharmacy/orders').then(res => res.json())
+        // const prescriptionsData = await fetch('/api/pharmacy/prescriptions').then(res => res.json())
 
-  // Mock data for orders
-  const orders = [
-    {
-      id: "ORD-12345",
-      patient: {
-        id: "patient-1",
-        name: "John Smith",
-        avatar: "/placeholder.svg?height=40&width=40",
-      },
-      date: "2025-04-15",
-      items: [
-        { name: "Atorvastatin 20mg", quantity: 30, price: 24.99 },
-        { name: "Vitamin D3 1000IU", quantity: 60, price: 15.5 },
-      ],
-      total: 40.49,
-      status: "Pending",
-      prescription: {
-        id: "PRE-12345",
-        doctor: "Dr. Sarah Johnson",
-        date: "2025-04-10",
-      },
-      deliveryAddress: "456 Oak Lane, Anytown, USA",
-      paymentMethod: "Credit Card",
-    },
-    {
-      id: "ORD-12346",
-      patient: {
-        id: "patient-2",
-        name: "Emily Johnson",
-        avatar: "/placeholder.svg?height=40&width=40",
-      },
-      date: "2025-04-16",
-      items: [{ name: "Metformin 500mg", quantity: 60, price: 12.5 }],
-      total: 12.5,
-      status: "Processing",
-      prescription: {
-        id: "PRE-12346",
-        doctor: "Dr. Michael Chen",
-        date: "2025-04-14",
-      },
-      deliveryAddress: "789 Maple Street, Anytown, USA",
-      paymentMethod: "Insurance",
-    },
-    {
-      id: "ORD-12347",
-      patient: {
-        id: "patient-3",
-        name: "Robert Davis",
-        avatar: "/placeholder.svg?height=40&width=40",
-      },
-      date: "2025-04-16",
-      items: [
-        { name: "Ibuprofen 200mg", quantity: 24, price: 8.99 },
-        { name: "Acetaminophen 500mg", quantity: 24, price: 7.99 },
-      ],
-      total: 16.98,
-      status: "Shipped",
-      prescription: null,
-      deliveryAddress: "123 Pine Road, Anytown, USA",
-      paymentMethod: "PayPal",
-    },
-    {
-      id: "ORD-12348",
-      patient: {
-        id: "patient-4",
-        name: "Sarah Williams",
-        avatar: "/placeholder.svg?height=40&width=40",
-      },
-      date: "2025-04-17",
-      items: [{ name: "Amoxicillin 500mg", quantity: 20, price: 15.75 }],
-      total: 15.75,
-      status: "Delivered",
-      prescription: {
-        id: "PRE-12348",
-        doctor: "Dr. Robert Kim",
-        date: "2025-04-15",
-      },
-      deliveryAddress: "567 Elm Court, Anytown, USA",
-      paymentMethod: "Credit Card",
-    },
-  ]
+        // For now, set empty data
+        setPharmacy({
+          id: "pharm-1",
+          name: "My Pharmacy",
+          address: "123 Main Street, Anytown, USA",
+          phone: "(555) 123-4567",
+          email: "info@mypharmacy.com",
+          license: "PHR-12345",
+          operatingHours: "Mon-Fri: 8am-8pm, Sat: 9am-5pm, Sun: Closed",
+          logo: "/placeholder.svg?height=100&width=100",
+        })
+        setInventory([])
+        setOrders([])
+        setPrescriptions([])
+      } catch (error) {
+        console.error("Error fetching data:", error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
 
-  // Mock data for prescriptions
-  const prescriptions = [
-    {
-      id: "PRE-12345",
-      patient: {
-        id: "patient-1",
-        name: "John Smith",
-        avatar: "/placeholder.svg?height=40&width=40",
-      },
-      medication: "Atorvastatin",
-      dosage: "20mg",
-      frequency: "Once daily",
-      doctor: "Dr. Sarah Johnson",
-      date: "2025-04-10",
-      refills: 3,
-      status: "Active",
-      notes: "Take with evening meal",
-    },
-    {
-      id: "PRE-12346",
-      patient: {
-        id: "patient-2",
-        name: "Emily Johnson",
-        avatar: "/placeholder.svg?height=40&width=40",
-      },
-      medication: "Metformin",
-      dosage: "500mg",
-      frequency: "Twice daily",
-      doctor: "Dr. Michael Chen",
-      date: "2025-04-14",
-      refills: 5,
-      status: "Active",
-      notes: "Take with meals",
-    },
-    {
-      id: "PRE-12348",
-      patient: {
-        id: "patient-4",
-        name: "Sarah Williams",
-        avatar: "/placeholder.svg?height=40&width=40",
-      },
-      medication: "Amoxicillin",
-      dosage: "500mg",
-      frequency: "Three times daily",
-      doctor: "Dr. Robert Kim",
-      date: "2025-04-15",
-      refills: 0,
-      status: "Active",
-      notes: "Take until completed. Do not stop early.",
-    },
-  ]
+    fetchData()
+  }, [])
 
   // Filter inventory based on search query
   const filteredInventory = inventory.filter(
     (med) =>
-      med.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      med.brand.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      med.category.toLowerCase().includes(searchQuery.toLowerCase()),
+      med.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      med.brand?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      med.category?.toLowerCase().includes(searchQuery.toLowerCase()),
   )
 
-  const handleAddMedication = () => {
-    setIsLoading(true)
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false)
+  const handleAddMedication = async () => {
+    setIsSubmitting(true)
+    try {
+      // TODO: Replace with actual API call
+      // await fetch('/api/pharmacy/inventory', {
+      //   method: 'POST',
+      //   body: JSON.stringify(medicationData)
+      // })
+
       setIsAddMedicationDialogOpen(false)
       // Show success message or update UI
-    }, 2000)
+    } catch (error) {
+      console.error("Error adding medication:", error)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
-  const handleUpdateOrderStatus = (orderId: string, newStatus: string) => {
-    setIsLoading(true)
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false)
+  const handleUpdateOrderStatus = async (orderId: string, newStatus: string) => {
+    setIsSubmitting(true)
+    try {
+      // TODO: Replace with actual API call
+      // await fetch(`/api/pharmacy/orders/${orderId}`, {
+      //   method: 'PATCH',
+      //   body: JSON.stringify({ status: newStatus })
+      // })
       // Show success message or update UI
-    }, 2000)
+    } catch (error) {
+      console.error("Error updating order:", error)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="container py-8">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+            <p className="text-muted-foreground">Loading pharmacy portal...</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!pharmacy) {
+    return (
+      <div className="container py-8">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold mb-4">Welcome to Pharmacy Portal</h1>
+          <p className="text-muted-foreground mb-6">Please log in to access your pharmacy dashboard.</p>
+          <Button asChild>
+            <Link href="/login">Log In</Link>
+          </Button>
+        </div>
+      </div>
+    )
   }
 
   // Dashboard stats
   const dashboardStats = {
-    totalOrders: 127,
-    pendingOrders: 15,
-    lowStockItems: 3,
-    revenue: 12580.75,
-    popularMedications: [
-      { name: "Atorvastatin 20mg", count: 45 },
-      { name: "Metformin 500mg", count: 38 },
-      { name: "Ibuprofen 200mg", count: 32 },
-    ],
-    recentActivity: [
-      { type: "order", message: "New order #ORD-12348 received", time: "10 minutes ago" },
-      { type: "inventory", message: "Amoxicillin 500mg stock is low (15 remaining)", time: "2 hours ago" },
-      { type: "prescription", message: "New prescription #PRE-12348 received", time: "3 hours ago" },
-    ],
+    totalOrders: orders.length,
+    pendingOrders: orders.filter((o) => o.status === "Pending").length,
+    lowStockItems: inventory.filter((i) => i.stock <= i.reorderLevel).length,
+    revenue: orders.reduce((sum, order) => sum + order.total, 0),
   }
 
   return (
@@ -338,7 +187,11 @@ export default function PharmacyPortalPage() {
             <FileText className="h-4 w-4 mr-2" />
             Reports
           </Button>
-          <Button className="bg-blue-600 hover:bg-blue-700" size="sm">
+          <Button
+            className="bg-blue-600 hover:bg-blue-700"
+            size="sm"
+            onClick={() => setIsAddMedicationDialogOpen(true)}
+          >
             <Plus className="h-4 w-4 mr-2" />
             Add Medication
           </Button>
@@ -346,7 +199,7 @@ export default function PharmacyPortalPage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-        <TabsList className="grid grid-cols-4 w-full md:w-auto">
+        <TabsList className="grid grid-cols-5 w-full md:w-auto">
           <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
           <TabsTrigger value="inventory">Inventory</TabsTrigger>
           <TabsTrigger value="orders">Orders</TabsTrigger>
@@ -409,67 +262,28 @@ export default function PharmacyPortalPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
-                <CardTitle>Popular Medications</CardTitle>
-                <CardDescription>Most frequently ordered medications</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {dashboardStats.popularMedications.map((med, index) => (
-                    <div key={index} className="flex items-center justify-between">
-                      <div className="flex items-center">
-                        <div className="bg-blue-100 p-2 rounded-full mr-3">
-                          <Pill className="h-4 w-4 text-blue-600" />
-                        </div>
-                        <span>{med.name}</span>
-                      </div>
-                      <Badge variant="outline">{med.count} orders</Badge>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-              <CardFooter>
-                <Button variant="outline" className="w-full">
-                  <BarChart3 className="h-4 w-4 mr-2" />
-                  View Full Report
-                </Button>
-              </CardFooter>
-            </Card>
-
-            <Card>
-              <CardHeader>
                 <CardTitle>Recent Activity</CardTitle>
                 <CardDescription>Latest updates and notifications</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {dashboardStats.recentActivity.map((activity, index) => (
-                    <div key={index} className="flex items-start space-x-3">
-                      <div
-                        className={`p-2 rounded-full ${
-                          activity.type === "order"
-                            ? "bg-blue-100"
-                            : activity.type === "inventory"
-                              ? "bg-red-100"
-                              : "bg-green-100"
-                        }`}
-                      >
-                        {activity.type === "order" && <Package className={`h-4 w-4 text-blue-600`} />}
-                        {activity.type === "inventory" && <AlertCircle className={`h-4 w-4 text-red-600`} />}
-                        {activity.type === "prescription" && <FileText className={`h-4 w-4 text-green-600`} />}
-                      </div>
-                      <div>
-                        <p>{activity.message}</p>
-                        <p className="text-xs text-muted-foreground">{activity.time}</p>
-                      </div>
-                    </div>
-                  ))}
+                <div className="text-center py-8">
+                  <Activity className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <p className="text-muted-foreground">No recent activity</p>
                 </div>
               </CardContent>
-              <CardFooter>
-                <Button variant="outline" className="w-full">
-                  View All Activity
-                </Button>
-              </CardFooter>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Popular Medications</CardTitle>
+                <CardDescription>Most frequently ordered medications</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-8">
+                  <Pill className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <p className="text-muted-foreground">No order data available</p>
+                </div>
+              </CardContent>
             </Card>
           </div>
 
@@ -479,48 +293,11 @@ export default function PharmacyPortalPage() {
               <CardDescription>Orders awaiting processing</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {orders
-                  .filter((order) => order.status === "Pending")
-                  .map((order) => (
-                    <div key={order.id} className="flex items-start space-x-4 rounded-md border p-4">
-                      <Avatar>
-                        <AvatarImage src={order.patient.avatar || "/placeholder.svg"} alt={order.patient.name} />
-                        <AvatarFallback>{order.patient.name[0]}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1">
-                        <div className="flex justify-between">
-                          <div>
-                            <h4 className="font-medium">{order.id}</h4>
-                            <p className="text-sm text-muted-foreground">Patient: {order.patient.name}</p>
-                          </div>
-                          <Badge>Pending</Badge>
-                        </div>
-                        <div className="mt-2 text-sm">
-                          <p>
-                            Items: {order.items.length} • Total: ${order.total.toFixed(2)}
-                          </p>
-                          <p>Date: {order.date}</p>
-                        </div>
-                      </div>
-                      <Button
-                        size="sm"
-                        onClick={() => {
-                          setSelectedOrder(order)
-                          setIsOrderDetailsDialogOpen(true)
-                        }}
-                      >
-                        Process
-                      </Button>
-                    </div>
-                  ))}
+              <div className="text-center py-8">
+                <ShoppingBag className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                <p className="text-muted-foreground">No pending orders</p>
               </div>
             </CardContent>
-            <CardFooter>
-              <Button variant="outline" className="w-full" onClick={() => setActiveTab("orders")}>
-                View All Orders
-              </Button>
-            </CardFooter>
           </Card>
         </TabsContent>
 
@@ -547,68 +324,14 @@ export default function PharmacyPortalPage() {
               <CardDescription>Manage your pharmacy's medication stock</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {filteredInventory.length === 0 ? (
-                  <div className="text-center py-8">
-                    <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-medium">No medications found</h3>
-                    <p className="text-muted-foreground">Try adjusting your search terms</p>
-                  </div>
-                ) : (
-                  filteredInventory.map((medication) => (
-                    <div key={medication.id} className="flex items-start space-x-4 rounded-md border p-4">
-                      <div className="h-16 w-16 relative rounded-md overflow-hidden bg-gray-100">
-                        <Image
-                          src={medication.image || "/placeholder.svg"}
-                          alt={medication.name}
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex justify-between">
-                          <div>
-                            <h4 className="font-medium">
-                              {medication.name} {medication.dosage}
-                            </h4>
-                            <p className="text-sm text-muted-foreground">
-                              {medication.brand} • {medication.form}
-                            </p>
-                          </div>
-                          <Badge variant={medication.prescription ? "default" : "outline"}>
-                            {medication.prescription ? "Prescription" : "OTC"}
-                          </Badge>
-                        </div>
-                        <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
-                          <div>
-                            <span className="text-muted-foreground">Stock:</span>{" "}
-                            <span
-                              className={medication.stock <= medication.reorderLevel ? "text-red-500 font-medium" : ""}
-                            >
-                              {medication.stock} units
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground">Price:</span> ${medication.price.toFixed(2)}
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground">Expires:</span> {medication.expiryDate}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm">
-                          <Edit className="h-4 w-4 mr-2" />
-                          Edit
-                        </Button>
-                        <Button variant="outline" size="sm" className="text-red-500">
-                          <Trash className="h-4 w-4 mr-2" />
-                          Remove
-                        </Button>
-                      </div>
-                    </div>
-                  ))
-                )}
+              <div className="text-center py-12">
+                <Package className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                <h3 className="text-lg font-medium mb-2">No medications in inventory</h3>
+                <p className="text-muted-foreground mb-6">Add medications to your inventory to get started</p>
+                <Button onClick={() => setIsAddMedicationDialogOpen(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add First Medication
+                </Button>
               </div>
             </CardContent>
             <CardFooter>
@@ -646,61 +369,10 @@ export default function PharmacyPortalPage() {
               <CardDescription>Manage and process medication orders</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {orders.length === 0 ? (
-                  <div className="text-center py-8">
-                    <ShoppingBag className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-medium">No orders found</h3>
-                    <p className="text-muted-foreground">New orders will appear here</p>
-                  </div>
-                ) : (
-                  orders.map((order) => (
-                    <div key={order.id} className="flex items-start space-x-4 rounded-md border p-4">
-                      <Avatar>
-                        <AvatarImage src={order.patient.avatar || "/placeholder.svg"} alt={order.patient.name} />
-                        <AvatarFallback>{order.patient.name[0]}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1">
-                        <div className="flex justify-between">
-                          <div>
-                            <h4 className="font-medium">{order.id}</h4>
-                            <p className="text-sm text-muted-foreground">Patient: {order.patient.name}</p>
-                          </div>
-                          <Badge
-                            variant={
-                              order.status === "Delivered"
-                                ? "outline"
-                                : order.status === "Shipped"
-                                  ? "default"
-                                  : order.status === "Processing"
-                                    ? "secondary"
-                                    : "destructive"
-                            }
-                          >
-                            {order.status}
-                          </Badge>
-                        </div>
-                        <div className="mt-2 text-sm">
-                          <p>
-                            Items: {order.items.length} • Total: ${order.total.toFixed(2)}
-                          </p>
-                          <p>
-                            Date: {order.date} • {order.prescription ? "Prescription Required" : "No Prescription"}
-                          </p>
-                        </div>
-                      </div>
-                      <Button
-                        size="sm"
-                        onClick={() => {
-                          setSelectedOrder(order)
-                          setIsOrderDetailsDialogOpen(true)
-                        }}
-                      >
-                        {order.status === "Pending" ? "Process" : "Details"}
-                      </Button>
-                    </div>
-                  ))
-                )}
+              <div className="text-center py-12">
+                <ShoppingBag className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                <h3 className="text-lg font-medium mb-2">No orders found</h3>
+                <p className="text-muted-foreground">Customer orders will appear here</p>
               </div>
             </CardContent>
             <CardFooter>
@@ -736,57 +408,10 @@ export default function PharmacyPortalPage() {
               <CardDescription>Manage and process medication prescriptions</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {prescriptions.length === 0 ? (
-                  <div className="text-center py-8">
-                    <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-medium">No prescriptions found</h3>
-                    <p className="text-muted-foreground">New prescriptions will appear here</p>
-                  </div>
-                ) : (
-                  prescriptions.map((prescription) => (
-                    <div key={prescription.id} className="flex items-start space-x-4 rounded-md border p-4">
-                      <Avatar>
-                        <AvatarImage
-                          src={prescription.patient.avatar || "/placeholder.svg"}
-                          alt={prescription.patient.name}
-                        />
-                        <AvatarFallback>{prescription.patient.name[0]}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1">
-                        <div className="flex justify-between">
-                          <div>
-                            <h4 className="font-medium">{prescription.id}</h4>
-                            <p className="text-sm text-muted-foreground">Patient: {prescription.patient.name}</p>
-                          </div>
-                          <Badge variant={prescription.status === "Active" ? "default" : "outline"}>
-                            {prescription.status}
-                          </Badge>
-                        </div>
-                        <div className="mt-2 text-sm">
-                          <p>
-                            <span className="font-medium">Medication:</span> {prescription.medication}{" "}
-                            {prescription.dosage}
-                          </p>
-                          <p>
-                            <span className="font-medium">Doctor:</span> {prescription.doctor} •
-                            <span className="font-medium"> Date:</span> {prescription.date}
-                          </p>
-                          <p>
-                            <span className="font-medium">Instructions:</span> {prescription.frequency} •
-                            <span className="font-medium"> Refills:</span> {prescription.refills}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm">
-                          Verify
-                        </Button>
-                        <Button size="sm">Fill</Button>
-                      </div>
-                    </div>
-                  ))
-                )}
+              <div className="text-center py-12">
+                <FileText className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                <h3 className="text-lg font-medium mb-2">No prescriptions found</h3>
+                <p className="text-muted-foreground">Patient prescriptions will appear here</p>
               </div>
             </CardContent>
             <CardFooter>
@@ -804,62 +429,16 @@ export default function PharmacyPortalPage() {
               <CardDescription>Manage your medications available to MY HEALTH patients</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {filteredInventory
-                  .filter((med) => med.stock > 0) // Only show in-stock medications
-                  .map((medication) => (
-                    <div key={medication.id} className="flex items-start space-x-4 rounded-md border p-4">
-                      <div className="h-16 w-16 relative rounded-md overflow-hidden bg-gray-100">
-                        <Image
-                          src={medication.image || "/placeholder.svg"}
-                          alt={medication.name}
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex justify-between">
-                          <div>
-                            <h4 className="font-medium">
-                              {medication.name} {medication.dosage}
-                            </h4>
-                            <p className="text-sm text-muted-foreground">
-                              {medication.brand} • {medication.form}
-                            </p>
-                          </div>
-                          <Badge variant="outline" className="bg-green-50">
-                            Published
-                          </Badge>
-                        </div>
-                        <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
-                          <div>
-                            <span className="text-muted-foreground">Stock:</span> {medication.stock} units
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground">Price:</span> ${medication.price.toFixed(2)}
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground">Views:</span> {Math.floor(Math.random() * 100) + 5}
-                          </div>
-                        </div>
-                        <div className="mt-2">
-                          <div className="text-sm">
-                            <span className="text-muted-foreground">Marketplace Status:</span> Active since{" "}
-                            {new Date().toLocaleDateString()}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm">
-                          <Edit className="h-4 w-4 mr-2" />
-                          Edit
-                        </Button>
-                        <Button variant="outline" size="sm" className="text-red-500">
-                          Unpublish
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
+              <div className="text-center py-12">
+                <Package className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                <h3 className="text-lg font-medium mb-2">No medications in marketplace</h3>
+                <p className="text-muted-foreground mb-6">
+                  Add medications to your inventory to publish them to the marketplace
+                </p>
+                <Button onClick={() => setIsAddMedicationDialogOpen(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Medication
+                </Button>
               </div>
             </CardContent>
             <CardFooter>
@@ -989,8 +568,8 @@ export default function PharmacyPortalPage() {
             <Button variant="outline" onClick={() => setIsAddMedicationDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleAddMedication} disabled={isLoading}>
-              {isLoading ? (
+            <Button onClick={handleAddMedication} disabled={isSubmitting}>
+              {isSubmitting ? (
                 <>
                   <HeartbeatThrobber className="mr-2" />
                   Adding...
@@ -1117,9 +696,9 @@ export default function PharmacyPortalPage() {
                   handleUpdateOrderStatus(selectedOrder.id, "processing")
                   setIsOrderDetailsDialogOpen(false)
                 }}
-                disabled={isLoading}
+                disabled={isSubmitting}
               >
-                {isLoading ? (
+                {isSubmitting ? (
                   <>
                     <HeartbeatThrobber className="mr-2" />
                     Updating...

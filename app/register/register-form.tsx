@@ -11,78 +11,112 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
-// Define a base schema with common fields
-const baseSchema = {
-  firstName: z.string().min(2, { message: "First name must be at least 2 characters." }),
-  lastName: z.string().min(2, { message: "Last name must be at least 2 characters." }),
-  email: z.string().email({ message: "Please enter a valid email address." }),
-  password: z.string().min(8, { message: "Password must be at least 8 characters." }),
-  confirmPassword: z.string(),
-  termsAccepted: z.boolean().refine((val) => val === true, {
-    message: "You must accept the terms and conditions.",
-  }),
-}
-
-// Create separate schemas for each user type
-const patientSchema = z
+// Simplified schema - no discriminated union
+const formSchema = z
   .object({
-    ...baseSchema,
-    userType: z.literal("patient"),
-    dateOfBirth: z.string().min(1, { message: "Date of birth is required." }),
-    gender: z.string().min(1, { message: "Please select a gender." }),
-    phone: z.string().min(10, { message: "Please enter a valid phone number." }),
-    address: z.string().min(5, { message: "Address must be at least 5 characters." }),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ["confirmPassword"],
-  })
-
-const doctorSchema = z
-  .object({
-    ...baseSchema,
-    userType: z.literal("doctor"),
-    specialization: z.string().min(2, { message: "Specialization is required." }),
-    licenseNumber: z.string().min(5, { message: "License number is required." }),
-    phone: z.string().min(10, { message: "Please enter a valid phone number." }),
+    userType: z.enum(["patient", "doctor", "clinic"]),
+    firstName: z.string().min(2, { message: "First name must be at least 2 characters." }),
+    lastName: z.string().min(2, { message: "Last name must be at least 2 characters." }),
+    email: z.string().email({ message: "Please enter a valid email address." }),
+    password: z.string().min(8, { message: "Password must be at least 8 characters." }),
+    confirmPassword: z.string(),
+    termsAccepted: z.boolean().refine((val) => val === true, {
+      message: "You must accept the terms and conditions.",
+    }),
+    // Patient fields
+    dateOfBirth: z.string().optional(),
+    gender: z.string().optional(),
+    phone: z.string().optional(),
+    address: z.string().optional(),
+    // Doctor fields
+    specialization: z.string().optional(),
+    licenseNumber: z.string().optional(),
     hospitalAffiliation: z.string().optional(),
+    // Clinic fields
+    clinicName: z.string().optional(),
+    adminFirstName: z.string().optional(),
+    adminLastName: z.string().optional(),
+    clinicAddress: z.string().optional(),
+    clinicPhone: z.string().optional(),
+    clinicType: z.string().optional(),
+    registrationNumber: z.string().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords don't match",
     path: ["confirmPassword"],
   })
+  .refine(
+    (data) => {
+      // Conditional validation based on userType
+      if (data.userType === "patient") {
+        return data.dateOfBirth && data.gender && data.phone && data.address
+      }
+      if (data.userType === "doctor") {
+        return data.specialization && data.licenseNumber && data.phone
+      }
+      if (data.userType === "clinic") {
+        return (
+          data.clinicName &&
+          data.adminFirstName &&
+          data.adminLastName &&
+          data.clinicAddress &&
+          data.clinicPhone &&
+          data.clinicType &&
+          data.registrationNumber
+        )
+      }
+      return true
+    },
+    {
+      message: "Please fill in all required fields for your account type",
+      path: ["userType"],
+    },
+  )
 
-const clinicSchema = z
-  .object({
-    ...baseSchema,
-    userType: z.literal("clinic"),
-    clinicName: z.string().min(2, { message: "Clinic name must be at least 2 characters." }),
-    adminFirstName: z.string().min(2, { message: "First name must be at least 2 characters." }),
-    adminLastName: z.string().min(2, { message: "Last name must be at least 2 characters." }),
-    clinicAddress: z.string().min(5, { message: "Address must be at least 5 characters." }),
-    clinicPhone: z.string().min(10, { message: "Please enter a valid phone number." }),
-    clinicType: z.string().min(2, { message: "Clinic type is required." }),
-    registrationNumber: z.string().min(5, { message: "Registration number is required." }),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ["confirmPassword"],
-  })
+type FormData = z.infer<typeof formSchema>
 
-// Create a discriminated union schema with userType as the discriminator
-const formSchema = z.discriminatedUnion("userType", [patientSchema, doctorSchema, clinicSchema])
+const PasswordStrengthIndicator = ({ password }: { password: string }) => {
+  const getStrength = (pwd: string) => {
+    let strength = 0
+    if (pwd.length >= 8) strength++
+    if (/[A-Z]/.test(pwd)) strength++
+    if (/[a-z]/.test(pwd)) strength++
+    if (/[0-9]/.test(pwd)) strength++
+    if (/[^A-Za-z0-9]/.test(pwd)) strength++
+    return strength
+  }
+
+  const strength = getStrength(password)
+  const strengthLabels = ["Very Weak", "Weak", "Fair", "Good", "Strong"]
+  const strengthColors = ["bg-red-500", "bg-orange-500", "bg-yellow-500", "bg-blue-500", "bg-green-500"]
+
+  return (
+    <div className="mt-2">
+      <div className="flex space-x-1">
+        {[1, 2, 3, 4, 5].map((level) => (
+          <div
+            key={level}
+            className={`h-2 w-full rounded ${level <= strength ? strengthColors[strength - 1] : "bg-gray-200"}`}
+          />
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground mt-1">
+        {password ? strengthLabels[strength - 1] || "Very Weak" : "Enter password"}
+      </p>
+    </div>
+  )
+}
 
 export default function RegisterForm() {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState("patient")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState("")
-  const [submitSuccess, setSubmitSuccess] = useState(false)
   const [mounted, setMounted] = useState(false)
 
   // Set mounted state to true after component mounts
@@ -90,23 +124,27 @@ export default function RegisterForm() {
     setMounted(true)
   }, [])
 
-  // Initialize form with default values including userType
-  const form = useForm({
+  // Initialize form with all possible fields
+  const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      userType: "patient" as const,
+      userType: "patient",
       firstName: "",
       lastName: "",
       email: "",
       password: "",
       confirmPassword: "",
+      termsAccepted: false,
+      // Patient fields
       dateOfBirth: "",
       gender: "",
       phone: "",
       address: "",
+      // Doctor fields
       specialization: "",
       licenseNumber: "",
       hospitalAffiliation: "",
+      // Clinic fields
       clinicName: "",
       adminFirstName: "",
       adminLastName: "",
@@ -114,64 +152,76 @@ export default function RegisterForm() {
       clinicPhone: "",
       clinicType: "",
       registrationNumber: "",
-      termsAccepted: false,
     },
+    mode: "onChange",
   })
 
-  // Update the form validation schema when the active tab changes
-  const handleTabChange = (value) => {
+  useEffect(() => {
+    const savedData = localStorage.getItem("registration-form-data")
+    if (savedData && mounted) {
+      try {
+        const parsedData = JSON.parse(savedData)
+        Object.keys(parsedData).forEach((key) => {
+          if (parsedData[key]) {
+            form.setValue(key as any, parsedData[key])
+          }
+        })
+      } catch (error) {
+        console.error("Error loading saved form data:", error)
+      }
+    }
+  }, [mounted, form])
+
+  // Add form auto-save on value changes
+  useEffect(() => {
+    const subscription = form.watch((value) => {
+      if (mounted) {
+        localStorage.setItem("registration-form-data", JSON.stringify(value))
+      }
+    })
+    return () => subscription.unsubscribe()
+  }, [form, mounted])
+
+  // Update the userType when tab changes
+  const handleTabChange = (value: string) => {
     if (!mounted) return
 
     setActiveTab(value)
-
-    // Update the userType field based on the selected tab
-    form.setValue("userType", value as "patient" | "doctor" | "clinic", {
-      shouldValidate: false,
-      shouldDirty: true,
-    })
-
-    form.reset(
-      {
-        ...form.getValues(),
-        userType: value as "patient" | "doctor" | "clinic",
-      },
-      {
-        keepValues: true,
-        keepDirty: false,
-        keepErrors: false,
-        keepTouched: false,
-        keepIsSubmitted: false,
-        keepSubmitCount: false,
-      },
-    )
-
+    form.setValue("userType", value as "patient" | "doctor" | "clinic")
     setSubmitError("")
-    setSubmitSuccess(false)
   }
 
-  async function onSubmit(values) {
+  async function onSubmit(values: FormData) {
     setIsSubmitting(true)
     setSubmitError("")
 
     try {
-      // In a real application, you would send this data to your backend
-      console.log("Form submitted:", values)
+      // Simulate API call for registration
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(values),
+      })
 
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1500))
+      if (!response.ok) {
+        throw new Error("Registration failed")
+      }
 
-      setSubmitSuccess(true)
+      const data = await response.json()
 
-      // Redirect to appropriate portal after successful registration
-      setTimeout(() => {
-        if (values.userType === "patient") {
-          router.push("/patient-portal")
-        } else if (values.userType === "doctor") {
-          router.push("/doctors-portal")
-        } else if (values.userType === "clinic") {
-          router.push("/clinics-portal")
-        }
-      }, 1500)
+      // Clear saved form data
+      localStorage.removeItem("registration-form-data")
+
+      // Redirect to appropriate settings page based on user type
+      if (values.userType === "patient") {
+        router.push("/patient-portal/settings")
+      } else if (values.userType === "doctor") {
+        router.push("/doctors-portal/settings")
+      } else if (values.userType === "clinic") {
+        router.push("/clinics-portal/settings")
+      }
     } catch (error) {
       console.error("Registration error:", error)
       setSubmitError("An error occurred during registration. Please try again.")
@@ -224,279 +274,125 @@ export default function RegisterForm() {
             <CardContent>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                  {/* Hidden userType field */}
-                  <input type="hidden" {...form.register("userType")} />
-
-                  {/* Patient Registration Fields */}
-                  <TabsContent value="patient" className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="firstName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>First Name</FormLabel>
-                            <FormControl>
-                              <Input placeholder="John" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="lastName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Last Name</FormLabel>
-                            <FormControl>
-                              <Input placeholder="Doe" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
+                  {/* Common Fields */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
                       control={form.control}
-                      name="email"
+                      name="firstName"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Email</FormLabel>
+                          <FormLabel>First Name</FormLabel>
                           <FormControl>
-                            <Input type="email" placeholder="john.doe@example.com" {...field} />
+                            <Input placeholder="John" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="password"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Password</FormLabel>
-                            <FormControl>
-                              <Input type="password" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                    <FormField
+                      control={form.control}
+                      name="lastName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Last Name</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Doe" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
-                      <FormField
-                        control={form.control}
-                        name="confirmPassword"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Confirm Password</FormLabel>
-                            <FormControl>
-                              <Input type="password" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <Input type="email" placeholder="john.doe@example.com" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="dateOfBirth"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Date of Birth</FormLabel>
-                            <FormControl>
-                              <Input type="date" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Password</FormLabel>
+                        <FormControl>
+                          <Input type="password" {...field} />
+                        </FormControl>
+                        <PasswordStrengthIndicator password={field.value || ""} />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                      <FormField
-                        control={form.control}
-                        name="gender"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Gender</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="confirmPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Confirm Password</FormLabel>
+                          <FormControl>
+                            <Input type="password" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Patient-specific fields */}
+                  {activeTab === "patient" && (
+                    <>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="dateOfBirth"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Date of Birth</FormLabel>
                               <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select gender" />
-                                </SelectTrigger>
+                                <Input type="date" {...field} />
                               </FormControl>
-                              <SelectContent>
-                                <SelectItem value="male">Male</SelectItem>
-                                <SelectItem value="female">Female</SelectItem>
-                                <SelectItem value="other">Other</SelectItem>
-                                <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="phone"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Phone Number</FormLabel>
-                            <FormControl>
-                              <Input type="tel" placeholder="(123) 456-7890" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
+                        <FormField
+                          control={form.control}
+                          name="gender"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Gender</FormLabel>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select gender" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="male">Male</SelectItem>
+                                  <SelectItem value="female">Female</SelectItem>
+                                  <SelectItem value="other">Other</SelectItem>
+                                  <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
 
-                    <FormField
-                      control={form.control}
-                      name="address"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Address</FormLabel>
-                          <FormControl>
-                            <Input placeholder="123 Main St, City, State, ZIP" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </TabsContent>
-
-                  {/* Doctor Registration Fields */}
-                  <TabsContent value="doctor" className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="firstName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>First Name</FormLabel>
-                            <FormControl>
-                              <Input placeholder="John" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="lastName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Last Name</FormLabel>
-                            <FormControl>
-                              <Input placeholder="Doe" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email</FormLabel>
-                          <FormControl>
-                            <Input type="email" placeholder="dr.john.doe@example.com" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="password"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Password</FormLabel>
-                            <FormControl>
-                              <Input type="password" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="confirmPassword"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Confirm Password</FormLabel>
-                            <FormControl>
-                              <Input type="password" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="specialization"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Specialization</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select specialization" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                <SelectItem value="cardiology">Cardiology</SelectItem>
-                                <SelectItem value="dermatology">Dermatology</SelectItem>
-                                <SelectItem value="endocrinology">Endocrinology</SelectItem>
-                                <SelectItem value="gastroenterology">Gastroenterology</SelectItem>
-                                <SelectItem value="neurology">Neurology</SelectItem>
-                                <SelectItem value="obstetrics">Obstetrics & Gynecology</SelectItem>
-                                <SelectItem value="oncology">Oncology</SelectItem>
-                                <SelectItem value="pediatrics">Pediatrics</SelectItem>
-                                <SelectItem value="psychiatry">Psychiatry</SelectItem>
-                                <SelectItem value="other">Other</SelectItem>
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="licenseNumber"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Medical License Number</FormLabel>
-                            <FormControl>
-                              <Input placeholder="ML12345678" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="phone"
@@ -513,182 +409,221 @@ export default function RegisterForm() {
 
                       <FormField
                         control={form.control}
-                        name="hospitalAffiliation"
+                        name="address"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Hospital Affiliation (Optional)</FormLabel>
+                            <FormLabel>Address</FormLabel>
                             <FormControl>
-                              <Input placeholder="City General Hospital" {...field} />
+                              <Input placeholder="123 Main St, City, State, ZIP" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
                         )}
                       />
-                    </div>
-                  </TabsContent>
+                    </>
+                  )}
 
-                  {/* Clinic Registration Fields */}
-                  <TabsContent value="clinic" className="space-y-6">
-                    <FormField
-                      control={form.control}
-                      name="clinicName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Clinic Name</FormLabel>
-                          <FormControl>
-                            <Input placeholder="City Health Clinic" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  {/* Doctor-specific fields */}
+                  {activeTab === "doctor" && (
+                    <>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="specialization"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Specialization</FormLabel>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select specialization" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="cardiology">Cardiology</SelectItem>
+                                  <SelectItem value="dermatology">Dermatology</SelectItem>
+                                  <SelectItem value="endocrinology">Endocrinology</SelectItem>
+                                  <SelectItem value="gastroenterology">Gastroenterology</SelectItem>
+                                  <SelectItem value="neurology">Neurology</SelectItem>
+                                  <SelectItem value="obstetrics">Obstetrics & Gynecology</SelectItem>
+                                  <SelectItem value="oncology">Oncology</SelectItem>
+                                  <SelectItem value="pediatrics">Pediatrics</SelectItem>
+                                  <SelectItem value="psychiatry">Psychiatry</SelectItem>
+                                  <SelectItem value="other">Other</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="adminFirstName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Administrator First Name</FormLabel>
-                            <FormControl>
-                              <Input placeholder="John" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="adminLastName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Administrator Last Name</FormLabel>
-                            <FormControl>
-                              <Input placeholder="Doe" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email</FormLabel>
-                          <FormControl>
-                            <Input type="email" placeholder="admin@cityhealthclinic.com" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="password"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Password</FormLabel>
-                            <FormControl>
-                              <Input type="password" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="confirmPassword"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Confirm Password</FormLabel>
-                            <FormControl>
-                              <Input type="password" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <FormField
-                      control={form.control}
-                      name="clinicAddress"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Clinic Address</FormLabel>
-                          <FormControl>
-                            <Input placeholder="123 Main St, City, State, ZIP" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="clinicPhone"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Clinic Phone Number</FormLabel>
-                            <FormControl>
-                              <Input type="tel" placeholder="(123) 456-7890" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="clinicType"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Clinic Type</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
+                        <FormField
+                          control={form.control}
+                          name="licenseNumber"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Medical License Number</FormLabel>
                               <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select clinic type" />
-                                </SelectTrigger>
+                                <Input placeholder="ML12345678" {...field} />
                               </FormControl>
-                              <SelectContent>
-                                <SelectItem value="general-practice">General Practice</SelectItem>
-                                <SelectItem value="specialty-clinic">Specialty Clinic</SelectItem>
-                                <SelectItem value="urgent-care">Urgent Care</SelectItem>
-                                <SelectItem value="hospital">Hospital</SelectItem>
-                                <SelectItem value="community-health">Community Health Center</SelectItem>
-                                <SelectItem value="other">Other</SelectItem>
-                              </SelectContent>
-                            </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="phone"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Phone Number</FormLabel>
+                              <FormControl>
+                                <Input type="tel" placeholder="(123) 456-7890" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="hospitalAffiliation"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Hospital Affiliation (Optional)</FormLabel>
+                              <FormControl>
+                                <Input placeholder="City General Hospital" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {/* Clinic-specific fields */}
+                  {activeTab === "clinic" && (
+                    <>
+                      <FormField
+                        control={form.control}
+                        name="clinicName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Clinic Name</FormLabel>
+                            <FormControl>
+                              <Input placeholder="City Health Clinic" {...field} />
+                            </FormControl>
                             <FormMessage />
                           </FormItem>
                         )}
                       />
-                    </div>
 
-                    <FormField
-                      control={form.control}
-                      name="registrationNumber"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Clinic Registration Number</FormLabel>
-                          <FormControl>
-                            <Input placeholder="CL12345678" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </TabsContent>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="adminFirstName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Administrator First Name</FormLabel>
+                              <FormControl>
+                                <Input placeholder="John" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
 
-                  {/* Terms and Conditions - Common for all */}
+                        <FormField
+                          control={form.control}
+                          name="adminLastName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Administrator Last Name</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Doe" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="clinicAddress"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Clinic Address</FormLabel>
+                            <FormControl>
+                              <Input placeholder="123 Main St, City, State, ZIP" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="clinicPhone"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Clinic Phone Number</FormLabel>
+                              <FormControl>
+                                <Input type="tel" placeholder="(123) 456-7890" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="clinicType"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Clinic Type</FormLabel>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select clinic type" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="general-practice">General Practice</SelectItem>
+                                  <SelectItem value="specialty-clinic">Specialty Clinic</SelectItem>
+                                  <SelectItem value="urgent-care">Urgent Care</SelectItem>
+                                  <SelectItem value="hospital">Hospital</SelectItem>
+                                  <SelectItem value="community-health">Community Health Center</SelectItem>
+                                  <SelectItem value="other">Other</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="registrationNumber"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Clinic Registration Number</FormLabel>
+                            <FormControl>
+                              <Input placeholder="CL12345678" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </>
+                  )}
+
+                  {/* Terms and Conditions */}
                   <FormField
                     control={form.control}
                     name="termsAccepted"
@@ -724,23 +659,14 @@ export default function RegisterForm() {
                     </Alert>
                   )}
 
-                  {submitSuccess && (
-                    <Alert className="bg-green-50 border-green-200">
-                      <AlertTitle className="text-green-800">Registration Successful!</AlertTitle>
-                      <AlertDescription className="text-green-700">
-                        Your account has been created. You will be redirected to your portal shortly.
-                      </AlertDescription>
-                    </Alert>
-                  )}
-
                   <Button type="submit" className="w-full" disabled={isSubmitting}>
                     {isSubmitting ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Registering...
+                        Creating Account...
                       </>
                     ) : (
-                      "Register"
+                      "Create Account"
                     )}
                   </Button>
                 </form>

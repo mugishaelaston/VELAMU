@@ -12,7 +12,7 @@ export const metadata = {
   title: "MY HEALTH - Digital Healthcare System",
   description: "A comprehensive digital healthcare system powered by AI and IoT technology",
   manifest: "/manifest.json",
-    generator: 'v0.dev'
+    generator: 'v0.app'
 }
 
 export default function RootLayout({

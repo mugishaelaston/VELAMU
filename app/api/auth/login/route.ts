@@ -5,40 +5,43 @@ export async function POST(request: NextRequest) {
   try {
     const { email, password, userType } = await request.json()
 
-    // In a real app, you would validate credentials against a database
-    // For this example, we'll accept any non-empty email and password
-    if (!email || !password) {
-      return NextResponse.json({ error: "Email and password are required" }, { status: 400 })
+    // TODO: Replace with actual authentication logic
+    // For demo purposes, we'll accept any email/password combination
+    if (!email || !password || !userType) {
+      return NextResponse.json({ error: "Email, password, and user type are required" }, { status: 400 })
     }
 
-    // Generate a token based on user type
-    // In a real app, this would be a JWT with proper encryption
-    const token = `${userType}_token_${Date.now()}`
+    // Simulate authentication check
+    // In a real app, you would verify credentials against a database
+    const isValidCredentials = email.includes("@") && password.length >= 6
 
-    // Set the auth cookie
-    cookies().set({
-      name: "auth_token",
-      value: token,
+    if (!isValidCredentials) {
+      return NextResponse.json({ error: "Invalid email or password" }, { status: 401 })
+    }
+
+    // Create a simple token that includes the user type
+    // In a real app, you would use JWT or similar
+    const authToken = `auth_${userType}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+
+    // Set the auth token as an HTTP-only cookie
+    const cookieStore = cookies()
+    cookieStore.set("auth_token", authToken, {
       httpOnly: true,
-      path: "/",
       secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 24, // 1 day
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24 * 7, // 7 days
+      path: "/",
     })
 
     return NextResponse.json({
       success: true,
-      userType,
-      redirectTo:
-        userType === "patient"
-          ? "/patient-portal"
-          : userType === "doctor"
-            ? "/doctors-portal"
-            : userType === "clinic"
-              ? "/clinics-portal"
-              : "/admin-portal",
+      user: {
+        email,
+        userType,
+      },
     })
   } catch (error) {
     console.error("Login error:", error)
-    return NextResponse.json({ error: "Authentication failed" }, { status: 500 })
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }

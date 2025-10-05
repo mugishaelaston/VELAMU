@@ -3,7 +3,7 @@
 import { cookies } from "next/headers"
 
 // Types for authentication
-export type UserRole = "patient" | "doctor" | "clinic" | "admin"
+export type UserRole = "patient" | "doctor" | "clinic" | "pharmacy" | "admin"
 
 export interface AuthUser {
   id: string
@@ -44,7 +44,9 @@ export function getCurrentUser(): AuthUser | null {
             ? "Dr. Sarah Johnson"
             : role === "clinic"
               ? "HealthFirst Admin"
-              : "System Admin",
+              : role === "pharmacy"
+                ? "Pharmacy Manager"
+                : "System Admin",
       email: `${role}@example.com`,
       role: role,
     }
@@ -61,6 +63,7 @@ export function getUserRoleFromToken(token: string): UserRole {
   if (token.includes("patient")) return "patient"
   if (token.includes("doctor")) return "doctor"
   if (token.includes("clinic")) return "clinic"
+  if (token.includes("pharmacy")) return "pharmacy"
   if (token.includes("admin")) return "admin"
 
   // Default role
@@ -71,12 +74,40 @@ export function getUserRoleFromToken(token: string): UserRole {
 export function hasAccessToPath(role: UserRole, pathname: string): boolean {
   // Define path restrictions based on roles
   const ROLE_PATHS: Record<UserRole, string[]> = {
-    patient: ["/patient-portal"],
-    doctor: ["/doctors-portal"],
-    clinic: ["/clinics-portal"],
-    admin: ["/admin-portal", "/patient-portal", "/doctors-portal", "/clinics-portal"],
+    patient: ["/patient-portal", "/dashboard", "/connections"],
+    doctor: ["/doctors-portal", "/dashboard", "/connections"],
+    clinic: ["/clinics-portal", "/clinic-portal", "/dashboard", "/connections"],
+    pharmacy: ["/pharmacy-portal", "/dashboard", "/connections"],
+    admin: [
+      "/admin-portal",
+      "/patient-portal",
+      "/doctors-portal",
+      "/clinics-portal",
+      "/clinic-portal",
+      "/pharmacy-portal",
+      "/dashboard",
+      "/connections",
+    ],
   }
 
-  // Check if the path is restricted to this role
+  // Check if the path is accessible to this role
   return ROLE_PATHS[role].some((path) => pathname.startsWith(path))
+}
+
+// Function to get the appropriate dashboard URL for a user role
+export function getDashboardUrl(role: UserRole): string {
+  switch (role) {
+    case "patient":
+      return "/patient-portal"
+    case "doctor":
+      return "/doctors-portal"
+    case "clinic":
+      return "/clinic-portal"
+    case "pharmacy":
+      return "/pharmacy-portal"
+    case "admin":
+      return "/admin-portal"
+    default:
+      return "/patient-portal"
+  }
 }
